@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Vendas — Social Media</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --brand:#8B0000;
+    --brand-2:#B22222;
+    --brand-dark:#5e0000;
+    --brand-soft:#fdecec;
+    --bg:#f6f4f3;
+    --card:#ffffff;
+    --ink:#1f1a1a;
+    --muted:#7a6f6f;
+    --line:#ece6e6;
+    --hot:#c0392b;
+    --warm:#d98e2b;
+    --cold:#3a6ea5;
+    --green:#1f9d57;
+    --shadow:0 1px 3px rgba(40,10,10,.06),0 8px 24px rgba(40,10,10,.06);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+
+  /* Topbar */
+  header.top{
+    background:linear-gradient(120deg,var(--brand-dark),var(--brand) 55%,var(--brand-2));
+    color:#fff;
+  }
+  .top-inner{max-width:1180px;margin:0 auto;padding:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-weight:800;font-size:18px;border:1px solid rgba(255,255,255,.25)}
+  .brand h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;font-size:12.5px;opacity:.85}
+  .top-actions{display:flex;gap:10px;align-items:center}
+  .btn{
+    border:none;cursor:pointer;font-weight:600;font-size:13.5px;border-radius:10px;
+    padding:10px 16px;transition:.15s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-light{background:#fff;color:var(--brand)}
+  .btn-light:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+  .btn-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
+  .btn-ghost:hover{background:rgba(255,255,255,.24)}
+  .btn-brand{background:var(--brand);color:#fff}
+  .btn-brand:hover{background:var(--brand-dark)}
+  .btn-outline{background:#fff;color:var(--brand);border:1px solid var(--line)}
+  .btn-outline:hover{border-color:var(--brand)}
+  .btn-sm{padding:7px 12px;font-size:12.5px;border-radius:8px}
+
+  /* Meta panel */
+  .goal{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px;margin-top:24px;border:1px solid var(--line);
+  }
+  .goal-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+  .goal-head h2{margin:0;font-size:15px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  .meta-edit{font-size:12.5px;color:var(--brand);background:none;border:none;cursor:pointer;font-weight:600}
+  .big{font-size:34px;font-weight:800;margin:8px 0 0;letter-spacing:-.5px}
+  .big small{font-size:16px;font-weight:600;color:var(--muted)}
+  .bar{height:16px;border-radius:20px;background:#efe7e7;overflow:hidden;margin:18px 0 8px;position:relative}
+  .bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));border-radius:20px;width:0;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .bar-foot{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+  .kpi{background:var(--brand-soft);border-radius:12px;padding:14px 16px;border:1px solid #f6dada}
+  .kpi .v{font-size:22px;font-weight:800;color:var(--brand-dark)}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:2px;font-weight:600}
+
+  /* Upload zone */
+  .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);margin-top:24px}
+  .panel-pad{padding:22px}
+  .drop{
+    border:2px dashed #e2cccc;border-radius:14px;padding:34px;text-align:center;cursor:pointer;
+    transition:.15s;background:#fffafa;
+  }
+  .drop:hover,.drop.drag{border-color:var(--brand);background:var(--brand-soft)}
+  .drop .ico{font-size:30px}
+  .drop h3{margin:10px 0 4px;font-size:16px}
+  .drop p{margin:0;color:var(--muted);font-size:13px}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+
+  /* Mapping */
+  .map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:6px}
+  .map-grid label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .map-grid select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:13.5px;background:#fff}
+  .section-title{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;margin:0 0 14px}
+
+  /* Leads */
+  .leads-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:4px}
+  .search{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;min-width:220px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-weight:600;color:var(--muted)}
+  .chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
+  td{padding:13px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+  tbody tr{cursor:pointer;transition:.12s}
+  tbody tr:hover{background:var(--brand-soft)}
+  .temp{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;padding:4px 10px;border-radius:20px}
+  .temp.q{background:#fdeceb;color:var(--hot)}
+  .temp.m{background:#fcf2e3;color:var(--warm)}
+  .temp.f{background:#eaf1f8;color:var(--cold)}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.q{background:var(--hot)} .dot.m{background:var(--warm)} .dot.f{background:var(--cold)}
+  .status-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#eee;color:#666}
+  .status-pill.won{background:#e3f6ec;color:var(--green)}
+  .status-pill.lost{background:#f0eded;color:#999}
+  .wa{color:var(--green);font-weight:700;text-decoration:none;white-space:nowrap}
+  .wa:hover{text-decoration:underline}
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}
+  .empty .ico{font-size:36px}
+
+  /* Drawer */
+  .overlay{position:fixed;inset:0;background:rgba(30,10,10,.4);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;height:100%;width:460px;max-width:92vw;background:#fff;z-index:50;
+    transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.18);
+  }
+  .drawer.show{transform:translateX(0)}
+  .dr-head{background:linear-gradient(120deg,var(--brand-dark),var(--brand));color:#fff;padding:22px 22px 24px}
+  .dr-head .close{position:absolute;top:16px;right:18px;background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px}
+  .dr-head h2{margin:6px 0 2px;font-size:21px}
+  .dr-head .sub{opacity:.85;font-size:13px}
+  .dr-body{padding:22px}
+  .badge-temp{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;padding:6px 14px;border-radius:20px;margin-top:14px;background:rgba(255,255,255,.16);color:#fff}
+  .block{margin-bottom:20px}
+  .block h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 8px;font-weight:700}
+  .reco{background:var(--brand-soft);border:1px solid #f6dada;border-radius:12px;padding:14px}
+  .reco .name{font-weight:800;color:var(--brand-dark);font-size:15px}
+  .reco .why{font-size:13px;color:#6a4a4a;margin-top:4px;line-height:1.5}
+  .reasons{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+  .reasons li{font-size:13px;display:flex;gap:8px;align-items:flex-start;color:#4a4040}
+  .reasons li .mk{font-weight:800}
+  .obj{background:#fff8ee;border:1px solid #f4e3c4;border-radius:12px;padding:13px;font-size:13.5px;line-height:1.5;color:#6b5526}
+  .msg-box{background:#f7f4f4;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:#2c2424}
+  .dr-actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .wa-big{flex:1;justify-content:center;background:var(--green);color:#fff;text-decoration:none}
+  .wa-big:hover{background:#178347}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{background:#faf8f8;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .field .k{font-size:11px;color:var(--muted);font-weight:600}
+  .field .vv{font-size:13px;margin-top:2px;word-break:break-word}
+  .won-row{display:flex;gap:10px;align-items:center;margin-top:6px}
+  .won-row input{flex:1;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px}
+
+  /* Modal meta */
+  .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(30,10,10,.45);z-index:60}
+  .modal.show{display:grid}
+  .modal .box{background:#fff;border-radius:16px;padding:24px;width:340px;max-width:90vw}
+  .modal h3{margin:0 0 14px}
+  .modal label{font-size:12.5px;font-weight:600;color:var(--muted)}
+  .modal input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px;font-size:15px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;opacity:0;transition:.25s;z-index:80}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .footnote{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+
+  @media(max-width:720px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .fields{grid-template-columns:1fr}
+    th.hide-m,td.hide-m{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <div class="logo">SM</div>
+      <div>
+        <h1>Painel de Vendas</h1>
+        <p>Gerenciamento de redes &amp; Análise de perfil</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="btnReset">Limpar dados</button>
+      <button class="btn btn-light" id="btnUploadTop">⬆ Importar CSV</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- META -->
+  <section class="goal">
+    <div class="goal-head">
+      <h2>Meta do mês</h2>
+      <button class="meta-edit" id="editMeta">✎ editar meta</button>
+    </div>
+    <div class="big"><span id="fechadoVal">R$ 0</span> <small>/ <span id="metaVal">R$ 15.000</span></small></div>
+    <div class="bar"><span id="barFill"></span></div>
+    <div class="bar-foot">
+      <span id="pctLabel">0% da meta</span>
+      <span id="faltaLabel">Faltam R$ 15.000</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kTotal">0</div><div class="l">Leads no funil</div></div>
+      <div class="kpi"><div class="v" id="kQuentes">0</div><div class="l">Leads quentes</div></div>
+      <div class="kpi"><div class="v" id="kFechados">0</div><div class="l">Negócios fechados</div></div>
+      <div class="kpi"><div class="v" id="kTicket">R$ 0</div><div class="l">Ticket médio</div></div>
+    </div>
+  </section>
+
+  <!-- UPLOAD -->
+  <section class="panel" id="uploadPanel">
+    <div class="panel-pad">
+      <p class="section-title">1. Importe os leads do seu formulário</p>
+      <div class="drop" id="drop">
+        <div class="ico">📄</div>
+        <h3>Arraste seu CSV aqui ou clique para escolher</h3>
+        <p>O arquivo exportado do seu formulário de atendimento</p>
+        <p class="hint">Tudo fica salvo só no seu navegador. Nada é enviado para a internet.</p>
+      </div>
+      <input type="file" id="fileInput" accept=".csv,text/csv" style="display:none">
+    </div>
+  </section>
+
+  <!-- MAPPING -->
+  <section class="panel" id="mapPanel" style="display:none">
+    <div class="panel-pad">
+      <p class="section-title">Confira as colunas detectadas</p>
+      <div class="map-grid" id="mapGrid"></div>
+      <div style="margin-top:18px;display:flex;gap:10px">
+        <button class="btn btn-brand" id="applyMap">Carregar leads</button>
+        <button class="btn btn-outline" id="cancelMap">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADS -->
+  <section class="panel" id="leadsPanel" style="display:none">
+    <div class="panel-pad">
+      <div class="leads-head">
+        <p class="section-title" style="margin:0">Seus leads (<span id="countShown">0</span>)</p>
+        <input class="search" id="search" placeholder="Buscar por nome…">
+      </div>
+      <div class="filters" id="filters">
+        <span class="chip active" data-f="all">Todos</span>
+        <span class="chip" data-f="q">🔥 Quentes</span>
+        <span class="chip" data-f="m">🟠 Mornos</span>
+        <span class="chip" data-f="f">🔵 Frios</span>
+        <span class="chip" data-f="won">✅ Fechados</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Lead</th>
+              <th>Temperatura</th>
+              <th class="hide-m">Serviço sugerido</th>
+              <th class="hide-m">WhatsApp</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="leadRows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="emptyState" style="display:none">
+        <div class="ico">🔍</div>
+        <p>Nenhum lead com esse filtro.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="footnote">Painel de vendas • feito para hospedar no GitHub Pages • os dados ficam salvos no seu navegador</p>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="dr-head" style="position:relative">
+    <button class="close" id="drClose">✕</button>
+    <div class="sub" id="drSub">Lead do formulário</div>
+    <h2 id="drName">—</h2>
+    <div class="badge-temp" id="drTemp">—</div>
+  </div>
+  <div class="dr-body">
+    <div class="block">
+      <h4>Por que essa temperatura</h4>
+      <ul class="reasons" id="drReasons"></ul>
+    </div>
+    <div class="block">
+      <h4>Serviço que faz mais sentido oferecer</h4>
+      <div class="reco">
+        <div class="name" id="drService">—</div>
+        <div class="why" id="drServiceWhy">—</div>
+      </div>
+    </div>
+    <div class="block">
+      <h4>Provável objeção</h4>
+      <div class="obj" id="drObjection">—</div>
+    </div>
+    <div class="block">
+      <h4>Primeira mensagem pronta</h4>
+      <div class="msg-box" id="drMessage">—</div>
+      <div class="dr-actions">
+        <button class="btn btn-outline btn-sm" id="copyMsg">📋 Copiar mensagem</button>
+        <a class="btn btn-sm wa-big" id="drWa" target="_blank" rel="noopener">💬 Abrir no WhatsApp</a>
+      </div>
+    </div>
+    <div class="block">
+      <h4>Marcar resultado</h4>
+      <div class="won-row">
+        <input type="number" id="dealValue" placeholder="Valor fechado (R$)">
+        <button class="btn btn-brand btn-sm" id="markWon">Fechado ✓</button>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" id="markLost">Marcar perdido</button>
+        <button class="btn btn-outline btn-sm" id="markOpen">Reabrir</button>
+      </div>
+    </div>
+    <div class="block">
+      <h4>Respostas do formulário</h4>
+      <div class="fields" id="drFields"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MODAL META -->
+<div class="modal" id="metaModal">
+  <div class="box">
+    <h3>Editar meta do mês</h3>
+    <label>Meta de faturamento (R$)</label>
+    <input type="number" id="metaInput" value="15000">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-brand" id="saveMeta">Salvar</button>
+      <button class="btn btn-outline" id="closeMeta">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ESTADO + PERSISTÊNCIA (localStorage)
+   ============================================================ */
+const LS = {
+  leads:'sv_leads', meta:'sv_meta', mapping:'sv_mapping'
+};
+let state = {
+  leads: JSON.parse(localStorage.getItem(LS.leads) || '[]'),
+  meta: parseFloat(localStorage.getItem(LS.meta)) || 15000,
+  mapping: JSON.parse(localStorage.getItem(LS.mapping) || 'null'),
+  filter:'all', search:'', currentId:null, pendingRows:null, pendingHeaders:null
+};
+function save(){
+  localStorage.setItem(LS.leads, JSON.stringify(state.leads));
+  localStorage.setItem(LS.meta, state.meta);
+  if(state.mapping) localStorage.setItem(LS.mapping, JSON.stringify(state.mapping));
+}
+const $ = s => document.querySelector(s);
+const brl = n => 'R$ ' + (Math.round(n)||0).toLocaleString('pt-BR');
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* ============================================================
+   DETECÇÃO DE COLUNAS
+   ============================================================ */
+const FIELD_DEFS = {
+  nome:    {label:'Nome',      kw:['nome','name','seu nome','cliente','responsavel','contato']},
+  telefone:{label:'Telefone / WhatsApp', kw:['telefone','whatsapp','whats','celular','phone','contato','numero','número','fone','tel']},
+  email:   {label:'E-mail',    kw:['email','e-mail','mail']},
+  orcamento:{label:'Orçamento / Investimento', kw:['orcamento','orçamento','investir','investimento','budget','valor','quanto','faixa','pretende investir','pode investir']},
+  urgencia:{label:'Urgência / Prazo', kw:['urgencia','urgência','prazo','quando','comecar','começar','inicio','início','rapido','rápido','data']},
+  perfil:  {label:'Perfil / @ do Instagram', kw:['instagram','perfil','arroba','@','usuario','usuário','rede']},
+  segmento:{label:'Segmento / Nicho', kw:['segmento','nicho','area','área','negocio','negócio','ramo','atua','setor']},
+};
+function norm(s){return (s||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();}
+function detectColumns(headers){
+  const map={};
+  const used=new Set();
+  for(const key in FIELD_DEFS){
+    let best=null,bestScore=0;
+    headers.forEach(h=>{
+      if(used.has(h))return;
+      const hn=norm(h);
+      let score=0;
+      FIELD_DEFS[key].kw.forEach(k=>{
+        const kn=norm(k);
+        if(hn===kn) score=Math.max(score,100);
+        else if(hn.includes(kn)) score=Math.max(score, 60+kn.length);
+      });
+      if(score>bestScore){bestScore=score;best=h;}
+    });
+    if(best && bestScore>0){map[key]=best;used.add(best);}
+    else map[key]='';
+  }
+  return map;
+}
+
+/* ============================================================
+   MOTOR DE ANÁLISE — temperatura, serviço, objeção, mensagem
+   ============================================================ */
+const HIGH_BUDGET_KW=['mil','acima','mais de','recorrente','mensal','por mes','por mês','mensalidade','consigo investir','posso investir','tenho budget','quanto for','o que precisar'];
+const LOW_BUDGET_KW=['nao tenho','não tenho','sem budget','sem orcamento','sem orçamento','sem verba','ainda nao','ainda não','nao sei','não sei','pouco','baixo','depende','talvez','nada','zero','futuro','apertado','sem condicao','sem condição'];
+const URGENT_KW=['agora','urgente','imediato','essa semana','esse mes','este mes','este mês','o quanto antes','quanto antes','o mais rapido','o mais rápido','hoje','amanha','amanhã','proxima semana','próxima semana','quero comecar','quero começar','assim que possivel','assim que possível','pra ja','pra já'];
+const NOTURGENT_KW=['sem pressa','futuro','talvez','pensando','so olhando','só olhando','curiosidade','depois','mais pra frente','ano que vem','nao sei','não sei','quando der','sem data','so pesquisando','só pesquisando','pesquisando'];
+
+function valOf(lead, key){
+  const col = state.mapping[key];
+  if(!col) return '';
+  return (lead._raw[col] || '').toString();
+}
+// Procura sinal em todo o lead caso a coluna não esteja mapeada
+function scanAll(lead, kws){
+  const blob = norm(Object.values(lead._raw).join(' | '));
+  return kws.some(k=>blob.includes(norm(k)));
+}
+
+function analyze(lead){
+  const orc = norm(valOf(lead,'orcamento'));
+  const urg = norm(valOf(lead,'urgencia'));
+
+  // ----- Score de orçamento -----
+  let budgetSignal='none'; // high | low | none
+  const numMatch = orc.replace(/\./g,'').match(/(\d{3,})/);
+  if(orc){
+    // negação tem prioridade ("não tenho budget" nunca é alto)
+    if(LOW_BUDGET_KW.some(k=>orc.includes(norm(k)))) budgetSignal='low';
+    else if(HIGH_BUDGET_KW.some(k=>orc.includes(norm(k))) || (numMatch && parseInt(numMatch[1])>=500)) budgetSignal='high';
+    else budgetSignal='given'; // respondeu algo, mas neutro
+  }
+
+  // ----- Score de urgência -----
+  let urgSignal='none';
+  if(urg){
+    // "sem pressa / só pesquisando" tem prioridade sobre palavras de urgência
+    if(NOTURGENT_KW.some(k=>urg.includes(norm(k)))) urgSignal='low';
+    else if(URGENT_KW.some(k=>urg.includes(norm(k)))) urgSignal='high';
+    else urgSignal='given';
+  }
+
+  // ----- Pontuação 0-100 -----
+  let pts=0; const reasons=[];
+  if(budgetSignal==='high'){pts+=45;reasons.push(['✓','Informou orçamento e ele parece compatível com gerenciamento.']);}
+  else if(budgetSignal==='given'){pts+=28;reasons.push(['~','Respondeu sobre orçamento — vale confirmar a faixa na conversa.']);}
+  else if(budgetSignal==='low'){pts+=8;reasons.push(['✕','Sinalizou pouco ou nenhum orçamento agora.']);}
+  else {reasons.push(['?','Não há orçamento claro no formulário.']);}
+
+  if(urgSignal==='high'){pts+=45;reasons.push(['✓','Demonstrou urgência / quer começar logo.']);}
+  else if(urgSignal==='given'){pts+=25;reasons.push(['~','Indicou um prazo — confirme se é pra já.']);}
+  else if(urgSignal==='low'){pts+=6;reasons.push(['✕','Sem pressa — está mais na fase de pesquisa.']);}
+  else {reasons.push(['?','Sem sinal de urgência no formulário.']);}
+
+  // bônus se tiver perfil/segmento preenchido (lead engajado)
+  if(valOf(lead,'perfil') || valOf(lead,'segmento')) pts+=10;
+
+  let temp='f';
+  if(pts>=70) temp='q'; else if(pts>=38) temp='m'; else temp='f';
+
+  // ----- Serviço recomendado -----
+  let service, serviceWhy;
+  if(budgetSignal==='high' || (temp==='q')){
+    service='Gerenciamento de redes (recorrente)';
+    serviceWhy='Lead com orçamento e/ou urgência: ofereça o serviço recorrente de maior ticket. É aqui que está o faturamento previsível.';
+  } else if(temp==='m'){
+    service='Análise de perfil → ponte pro gerenciamento';
+    serviceWhy='Comece pela Análise de perfil (entrada, baixa fricção) para gerar valor e abrir caminho para o gerenciamento depois.';
+  } else {
+    service='Análise de perfil (entrada)';
+    serviceWhy='Lead ainda frio: a Análise de perfil é a porta de entrada ideal — ticket menor, decisão rápida, e aquece para o recorrente.';
+  }
+
+  // ----- Objeção provável -----
+  let objection;
+  if(budgetSignal==='low') objection='“Tá caro / não tenho budget agora.” Ancore no retorno (mais clientes/vendas) e ofereça começar pela Análise de perfil.';
+  else if(urgSignal==='low') objection='“Preciso pensar / não é prioridade agora.” Crie urgência leve: mostre o custo de continuar postando sem estratégia.';
+  else if(temp==='q') objection='“Será que funciona pro meu nicho?” Quebre com prova social — resultado de cliente parecido com ela.';
+  else objection='“Quanto custa e o que exatamente está incluso?” Tenha clareza de escopo e entregáveis na ponta da língua.';
+
+  // ----- Mensagem pronta -----
+  const first = (lead.nome||'').split(' ')[0] || 'tudo bem';
+  const seg = valOf(lead,'segmento');
+  const segTxt = seg ? ` no segmento de ${seg.toLowerCase()}` : '';
+  let pitch;
+  if(service.startsWith('Gerenciamento')){
+    pitch='Pelo que você respondeu, faz sentido a gente conversar sobre o gerenciamento das suas redes — cuidar de tudo de ponta a ponta pra você focar no seu negócio.';
+  } else {
+    pitch='Pra começar, eu sugiro uma Análise do seu perfil: eu olho tudo com calma e te mostro os ajustes que mais destravam resultado. É uma porta de entrada simples e já gera clareza.';
+  }
+  const message =
+`Oi ${first}! Aqui é a [seu nome] 💬\n`+
+`Recebi seu formulário${segTxt} e adorei seu interesse.\n\n`+
+`${pitch}\n\n`+
+`Posso te explicar como funciona? Me conta rapidinho: qual é hoje o seu maior desafio com as redes?`;
+
+  return {temp, pts, reasons, service, serviceWhy, objection, message, budgetSignal, urgSignal};
+}
+
+/* ============================================================
+   TELEFONE → wa.me
+   ============================================================ */
+function waLink(phone, msg){
+  let d=(phone||'').replace(/\D/g,'');
+  if(!d) return null;
+  if(d.length<=11 && !d.startsWith('55')) d='55'+d; // assume Brasil
+  let u='https://wa.me/'+d;
+  if(msg) u+='?text='+encodeURIComponent(msg);
+  return u;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const TEMP_LABEL={q:'🔥 Quente',m:'🟠 Morno',f:'🔵 Frio'};
+function leadsForView(){
+  let arr=state.leads.map(l=>({...l, a:analyze(l)}));
+  if(state.filter==='won') arr=arr.filter(l=>l.status==='won');
+  else if(['q','m','f'].includes(state.filter)) arr=arr.filter(l=>l.a.temp===state.filter);
+  if(state.search){const s=norm(state.search);arr=arr.filter(l=>norm(l.nome).includes(s));}
+  const order={q:0,m:1,f:2};
+  arr.sort((a,b)=> (a.status==='won'?1:0)-(b.status==='won'?1:0) || order[a.a.temp]-order[b.a.temp] || b.a.pts-a.a.pts);
+  return arr;
+}
+function render(){
+  // KPIs / meta
+  const fechados=state.leads.filter(l=>l.status==='won');
+  const total=fechados.reduce((s,l)=>s+(parseFloat(l.dealValue)||0),0);
+  const pct=Math.min(100, state.meta? (total/state.meta*100):0);
+  $('#fechadoVal').textContent=brl(total);
+  $('#metaVal').textContent=brl(state.meta);
+  $('#barFill').style.width=pct+'%';
+  $('#pctLabel').textContent=Math.round(pct)+'% da meta';
+  $('#faltaLabel').textContent= total>=state.meta? '🎉 Meta batida!' : 'Faltam '+brl(state.meta-total);
+  $('#kTotal').textContent=state.leads.length;
+  $('#kQuentes').textContent=state.leads.filter(l=>analyze(l).temp==='q').length;
+  $('#kFechados').textContent=fechados.length;
+  $('#kTicket').textContent=fechados.length? brl(total/fechados.length):'R$ 0';
+
+  // painéis
+  $('#leadsPanel').style.display = state.leads.length? 'block':'none';
+  $('#uploadPanel').style.display = state.leads.length? 'none':'block';
+
+  // tabela
+  const arr=leadsForView();
+  $('#countShown').textContent=arr.length;
+  const tb=$('#leadRows'); tb.innerHTML='';
+  $('#emptyState').style.display = arr.length? 'none':'block';
+  arr.forEach(l=>{
+    const a=l.a;
+    const wl=waLink(valOf(l,'telefone'));
+    const tr=document.createElement('tr');
+    tr.onclick=()=>openDrawer(l.id);
+    tr.innerHTML=
+      `<td><strong>${esc(l.nome||'(sem nome)')}</strong><div style="font-size:12px;color:var(--muted)">${esc(valOf(l,'segmento')||valOf(l,'perfil')||'')}</div></td>`+
+      `<td><span class="temp ${a.temp}"><span class="dot ${a.temp}"></span>${TEMP_LABEL[a.temp].replace(/^.. /,'')}</span></td>`+
+      `<td class="hide-m" style="font-size:13px">${esc(a.service.split(' (')[0])}</td>`+
+      `<td class="hide-m">${wl?`<a class="wa" href="${wl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 ${esc(valOf(l,'telefone'))}</a>`:'<span style="color:var(--muted)">—</span>'}</td>`+
+      `<td><span class="status-pill ${l.status||''}">${l.status==='won'?'Fechado':l.status==='lost'?'Perdido':'Aberto'}</span></td>`;
+    tb.appendChild(tr);
+  });
+}
+function esc(s){return (s||'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ============================================================
+   DRAWER
+   ============================================================ */
+function openDrawer(id){
+  const l=state.leads.find(x=>x.id===id); if(!l)return;
+  state.currentId=id;
+  const a=analyze(l);
+  $('#drName').textContent=l.nome||'(sem nome)';
+  $('#drSub').textContent=valOf(l,'segmento')||valOf(l,'perfil')||'Lead do formulário';
+  $('#drTemp').innerHTML=TEMP_LABEL[a.temp]+' · '+a.pts+'/100';
+  $('#drReasons').innerHTML=a.reasons.map(r=>`<li><span class="mk">${r[0]}</span><span>${esc(r[1])}</span></li>`).join('');
+  $('#drService').textContent=a.service;
+  $('#drServiceWhy').textContent=a.serviceWhy;
+  $('#drObjection').textContent=a.objection;
+  $('#drMessage').textContent=a.message;
+  // fields
+  $('#drFields').innerHTML=Object.entries(l._raw).map(([k,v])=>
+    `<div class="field"><div class="k">${esc(k)}</div><div class="vv">${esc(v)||'—'}</div></div>`).join('');
+  // wa
+  const wl=waLink(valOf(l,'telefone'), a.message);
+  const wa=$('#drWa');
+  if(wl){wa.href=wl;wa.style.display='inline-flex';} else {wa.removeAttribute('href');wa.style.opacity=.4;}
+  $('#dealValue').value=l.dealValue||'';
+  $('#overlay').classList.add('show'); $('#drawer').classList.add('show');
+}
+function closeDrawer(){$('#overlay').classList.remove('show');$('#drawer').classList.remove('show');state.currentId=null;}
+
+/* ============================================================
+   CSV
+   ============================================================ */
+function handleFile(file){
+  Papa.parse(file,{header:true,skipEmptyLines:true,
+    complete:res=>{
+      const rows=res.data.filter(r=>Object.values(r).some(v=>(v||'').toString().trim()));
+      if(!rows.length){toast('CSV vazio ou ilegível');return;}
+      state.pendingRows=rows;
+      state.pendingHeaders=res.meta.fields;
+      showMapping(detectColumns(res.meta.fields), res.meta.fields);
+    }});
+}
+function showMapping(detected, headers){
+  state.mapping=detected;
+  const grid=$('#mapGrid'); grid.innerHTML='';
+  for(const key in FIELD_DEFS){
+    const opts=['<option value="">— não usar —</option>'].concat(
+      headers.map(h=>`<option value="${esc(h)}" ${detected[key]===h?'selected':''}>${esc(h)}</option>`)).join('');
+    grid.innerHTML+=`<div><label>${FIELD_DEFS[key].label}</label><select data-key="${key}">${opts}</select></div>`;
+  }
+  $('#uploadPanel').style.display='none';
+  $('#mapPanel').style.display='block';
+  $('#mapPanel').scrollIntoView({behavior:'smooth'});
+}
+function applyMapping(){
+  document.querySelectorAll('#mapGrid select').forEach(s=>state.mapping[s.dataset.key]=s.value);
+  if(!state.mapping.nome){toast('Selecione ao menos a coluna de Nome');return;}
+  const nameCol=state.mapping.nome;
+  const newLeads=state.pendingRows.map((r,i)=>({
+    id:'L'+Date.now()+'_'+i,
+    nome:(r[nameCol]||'').trim(),
+    _raw:r, status:'open', dealValue:''
+  }));
+  state.leads=newLeads;
+  save();
+  $('#mapPanel').style.display='none';
+  render();
+  toast(newLeads.length+' leads carregados ✓');
+}
+
+/* ============================================================
+   EVENTOS
+   ============================================================ */
+$('#drop').onclick=()=>$('#fileInput').click();
+$('#btnUploadTop').onclick=()=>$('#fileInput').click();
+$('#fileInput').onchange=e=>{if(e.target.files[0])handleFile(e.target.files[0]);};
+['dragover','dragenter'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('drag');}));
+$('#drop').addEventListener('drop',e=>{if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+$('#applyMap').onclick=applyMapping;
+$('#cancelMap').onclick=()=>{$('#mapPanel').style.display='none';render();};
+
+$('#overlay').onclick=closeDrawer;
+$('#drClose').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+$('#copyMsg').onclick=()=>{navigator.clipboard.writeText($('#drMessage').textContent).then(()=>toast('Mensagem copiada ✓'));};
+$('#markWon').onclick=()=>{
+  const l=state.leads.find(x=>x.id===state.currentId);if(!l)return;
+  l.status='won'; l.dealValue=parseFloat($('#dealValue').value)||0;
+  save();render();toast('Negócio fechado! 🎉');closeDrawer();
+};
+$('#markLost').onclick=()=>{const l=state.leads.find(x=>x.id===state.currentId);if(l){l.status='lost';save();render();closeDrawer();}};
+$('#markOpen').onclick=()=>{const l=state.leads.find(x=>x.id===state.currentId);if(l){l.status='open';l.dealValue='';save();render();closeDrawer();}};
+
+document.querySelectorAll('#filters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#filters .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active');state.filter=c.dataset.f;render();
+});
+$('#search').oninput=e=>{state.search=e.target.value;render();};
+
+$('#editMeta').onclick=()=>{$('#metaInput').value=state.meta;$('#metaModal').classList.add('show');};
+$('#closeMeta').onclick=()=>$('#metaModal').classList.remove('show');
+$('#saveMeta').onclick=()=>{state.meta=parseFloat($('#metaInput').value)||15000;save();$('#metaModal').classList.remove('show');render();toast('Meta atualizada ✓');};
+
+$('#btnReset').onclick=()=>{
+  if(confirm('Apagar todos os leads e dados salvos neste navegador?')){
+    localStorage.removeItem(LS.leads);localStorage.removeItem(LS.mapping);
+    state.leads=[];state.mapping=null;render();$('#mapPanel').style.display='none';toast('Dados limpos');
+  }
+};
+
+render();
+</script>
+</body>
+</html>
